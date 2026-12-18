@@ -8,7 +8,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>CSC Gestão de Projetos · Diretoria</title>
+  <title>NQP Gestão de Projetos</title>
   <style>
     :root {
       --bg: #030a12;
@@ -8384,6 +8384,19 @@ body:not([data-theme="light"]) .executive-chart-card .executive-card-title { bac
       #calendarPage .executive-summary-row .calendar-upcoming-item { border-right: 0; border-bottom: 1px solid rgba(64, 126, 155, .11); }
     }
   </style>
+  <style>
+    /* ===== v94: paginação do calendário (10 por página) ===== */
+    #calendarPage .calendar-pagination-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 8px 12px; border-top: 1px solid rgba(64, 126, 155, .12); background: rgba(249, 252, 254, .95);
+    }
+    #calendarPage .calendar-pagination-bar[hidden] { display: none !important; }
+    #calendarPage .calendar-page-info { color: #6c8491; font-size: .62rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    #calendarPage .calendar-pagination { padding: 0; }
+    #calendarPage .calendar-page-gap { min-width: 18px; text-align: center; color: #7a93a0; font-size: .72rem; }
+    body:not([data-theme="light"]) #calendarPage .calendar-pagination-bar { background: rgba(7, 28, 41, .94); border-top-color: rgba(85, 200, 255, .14); }
+    body:not([data-theme="light"]) #calendarPage .calendar-page-info { color: #9fb6c3; }
+  </style>
 
   <style id="csc-director-readonly">
     /* Mesmo sistema, mas sem recursos de alteração. */
@@ -9085,6 +9098,10 @@ body:not([data-theme="light"]) .executive-chart-card .executive-card-title { bac
               <span class="calendar-legend-item"><span class="calendar-legend-color paused"></span>Pausado</span>
               <span class="calendar-legend-item"><span class="calendar-legend-color completed"></span>Concluído</span>
               <span class="calendar-legend-item"><span class="calendar-legend-color delayed"></span>Em atraso</span>
+            </div>
+            <div id="calendarPaginationBar" class="calendar-pagination-bar" hidden>
+              <span id="calendarPageInfo" class="calendar-page-info"></span>
+              <div id="calendarPagination" class="registration-pagination calendar-pagination"></div>
             </div>
           </article>
         </div>
@@ -12124,6 +12141,41 @@ body:not([data-theme="light"]) .executive-chart-card .executive-card-title { bac
       renderCalendarOwnerChart(list);
     }
 
+    const CALENDAR_PER_PAGE = 10;
+    let calendarCurrentPage = 1;
+
+    function calendarPageButtons(totalPages) {
+      // Mostra 1, a última, a atual e as vizinhas; o resto vira "…".
+      const pages = [];
+      for (let page = 1; page <= totalPages; page += 1) {
+        if (page === 1 || page === totalPages || Math.abs(page - calendarCurrentPage) <= 1) pages.push(page);
+        else if (pages[pages.length - 1] !== "…") pages.push("…");
+      }
+      return pages;
+    }
+
+    function renderCalendarPagination(total, totalPages, firstIndex, shownCount) {
+      const bar = document.getElementById("calendarPaginationBar");
+      const target = document.getElementById("calendarPagination");
+      const info = document.getElementById("calendarPageInfo");
+      if (!bar || !target || !info) return;
+      if (!total || totalPages <= 1) {
+        bar.hidden = true;
+        target.innerHTML = "";
+        info.textContent = "";
+        return;
+      }
+      bar.hidden = false;
+      info.textContent = `Mostrando ${firstIndex + 1}–${firstIndex + shownCount} de ${total} projetos`;
+      const buttons = [`<button type="button" class="registration-page-btn" data-calendar-page="prev" aria-label="Página anterior" ${calendarCurrentPage <= 1 ? "disabled" : ""}>‹</button>`];
+      calendarPageButtons(totalPages).forEach(page => {
+        if (page === "…") buttons.push(`<span class="calendar-page-gap">…</span>`);
+        else buttons.push(`<button type="button" class="registration-page-btn ${page === calendarCurrentPage ? "active" : ""}" data-calendar-page="${page}" aria-label="Página ${page}">${page}</button>`);
+      });
+      buttons.push(`<button type="button" class="registration-page-btn" data-calendar-page="next" aria-label="Próxima página" ${calendarCurrentPage >= totalPages ? "disabled" : ""}>›</button>`);
+      target.innerHTML = buttons.join("");
+    }
+
     function renderCalendar() {
       const grid = document.getElementById("ganttGrid");
       const select = document.getElementById("calendarYear");
@@ -12165,10 +12217,19 @@ body:not([data-theme="light"]) .executive-chart-card .executive-card-title { bac
       if (!visible.length) {
         html += `<div class="gantt-empty"><svg><use href="#i-calendar"/></svg><strong>Nenhum projeto neste ano</strong><span>Cadastre projetos ou marque-os como futuros sem data para preencher a agenda.</span></div>`;
         grid.innerHTML = html;
+        renderCalendarPagination(0, 0, 0, 0);
         return;
       }
 
-      visible.forEach((item,index)=>{
+      // Paginação: 10 projetos por página (os indicadores acima continuam somando todos).
+      const totalPages = Math.max(1, Math.ceil(visible.length / CALENDAR_PER_PAGE));
+      calendarCurrentPage = Math.min(Math.max(1, calendarCurrentPage), totalPages);
+      const pageOffset = (calendarCurrentPage - 1) * CALENDAR_PER_PAGE;
+      const pageItems = visible.slice(pageOffset, pageOffset + CALENDAR_PER_PAGE);
+      renderCalendarPagination(visible.length, totalPages, pageOffset, pageItems.length);
+
+      pageItems.forEach((item,pageIndex)=>{
+        const index = pageOffset + pageIndex;
         const hasDates = Boolean(item.start && item.end);
         const clippedStart = hasDates ? (item.start < startYear ? startYear : item.start) : null;
         const clippedEnd = hasDates ? (item.end > endYear ? endYear : item.end) : null;
@@ -12461,10 +12522,24 @@ body:not([data-theme="light"]) .executive-chart-card .executive-card-title { bac
     });
 
 
-    document.getElementById("calendarYear").addEventListener("change", renderCalendar);
-    document.getElementById("calendarSearch")?.addEventListener("input", renderCalendar);
-    document.getElementById("calendarAreaFilter")?.addEventListener("change", renderCalendar);
-    document.getElementById("calendarStatusFilter")?.addEventListener("change", renderCalendar);
+    function renderCalendarFromFirstPage() {
+      calendarCurrentPage = 1;
+      renderCalendar();
+    }
+    document.getElementById("calendarYear").addEventListener("change", renderCalendarFromFirstPage);
+    document.getElementById("calendarSearch")?.addEventListener("input", renderCalendarFromFirstPage);
+    document.getElementById("calendarAreaFilter")?.addEventListener("change", renderCalendarFromFirstPage);
+    document.getElementById("calendarStatusFilter")?.addEventListener("change", renderCalendarFromFirstPage);
+    document.getElementById("calendarPagination")?.addEventListener("click", event => {
+      const button = event.target.closest("[data-calendar-page]");
+      if (!button || button.disabled) return;
+      const action = button.dataset.calendarPage;
+      if (action === "prev") calendarCurrentPage -= 1;
+      else if (action === "next") calendarCurrentPage += 1;
+      else calendarCurrentPage = Number(action) || 1;
+      renderCalendar();
+      document.querySelector("#calendarPage .executive-gantt-card")?.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
     document.getElementById("calendarClearFilters")?.addEventListener("click", () => {
       const search = document.getElementById("calendarSearch");
       const area = document.getElementById("calendarAreaFilter");
@@ -12472,12 +12547,12 @@ body:not([data-theme="light"]) .executive-chart-card .executive-card-title { bac
       if (search) search.value = "";
       if (area) area.value = "";
       if (status) status.value = "";
-      renderCalendar();
+      renderCalendarFromFirstPage();
     });
     document.getElementById("calendarToday").addEventListener("click", () => {
       populateCalendarYears();
       document.getElementById("calendarYear").value = new Date().getFullYear();
-      renderCalendar();
+      renderCalendarFromFirstPage();
     });
 
     document.getElementById("openFullCalendar")?.addEventListener("click", () => {
