@@ -8329,6 +8329,61 @@ body:not([data-theme="light"]) .executive-chart-card .executive-card-title { bac
       color: #9a3f2f; background: #fff1ec; border: 1px solid rgba(205, 89, 61, .38);
     }
   </style>
+  <style>
+    /* ===== v92: aviso (toast) sempre acima das janelas abertas ===== */
+    .toast { z-index: 10050 !important; }
+  </style>
+  <style>
+    /* ===== v93: calendário em largura total; entregas e taxa de conclusão em faixa acima dele ===== */
+    #calendarPage .executive-calendar-main { grid-template-columns: minmax(0, 1fr) !important; }
+    #calendarPage .executive-summary-row {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) 320px !important;
+      grid-template-rows: auto !important;
+      gap: 12px;
+      margin: 0 0 12px;
+      align-items: stretch;
+    }
+    #calendarPage .executive-summary-row .executive-deliveries-card { min-width: 0; display: flex; flex-direction: column; }
+    #calendarPage .executive-summary-row .executive-card-title { min-height: 0; padding: 10px 14px 8px; }
+    #calendarPage .executive-summary-row .calendar-upcoming-list {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0;
+      padding: 4px 6px 6px;
+    }
+    #calendarPage .executive-summary-row .calendar-upcoming-item {
+      min-height: 58px;
+      padding: 8px 10px;
+      border-bottom: 0;
+      border-right: 1px solid rgba(64, 126, 155, .11);
+    }
+    #calendarPage .executive-summary-row .calendar-upcoming-item:last-child { border-right: 0; }
+    #calendarPage .executive-summary-row .calendar-upcoming-empty {
+      grid-column: 1 / -1;
+      min-height: 58px;
+      grid-auto-flow: column;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+    }
+    #calendarPage .executive-summary-row .calendar-upcoming-empty svg { width: 22px; height: 22px; }
+    #calendarPage .executive-summary-row .executive-completion-card { display: flex; flex-direction: column; justify-content: center; padding: 12px 14px; }
+    #calendarPage .executive-summary-row .executive-completion-track { margin: 10px 0 6px; }
+    #calendarPage .executive-summary-row .executive-completion-card p { margin: 0 0 8px; }
+    #calendarPage .executive-summary-row .executive-last-update { padding-top: 7px; }
+    @media (max-width: 1180px) {
+      #calendarPage .executive-summary-row { grid-template-columns: minmax(0, 1fr) 280px !important; }
+      #calendarPage .executive-summary-row .calendar-upcoming-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #calendarPage .executive-summary-row .calendar-upcoming-item:nth-child(2) { border-right: 0; }
+    }
+    @media (max-width: 820px) {
+      #calendarPage .executive-summary-row { grid-template-columns: 1fr !important; }
+      #calendarPage .executive-summary-row .calendar-upcoming-list { grid-template-columns: 1fr; }
+      #calendarPage .executive-summary-row .calendar-upcoming-item { border-right: 0; border-bottom: 1px solid rgba(64, 126, 155, .11); }
+    }
+  </style>
 
   <style id="csc-director-readonly">
     /* Mesmo sistema, mas sem recursos de alteração. */
@@ -9009,6 +9064,19 @@ body:not([data-theme="light"]) .executive-chart-card .executive-card-title { bac
           <article class="calendar-kpi paused"><span class="calendar-kpi-icon"><svg><use href="#i-pause"/></svg></span><div class="calendar-kpi-main"><span class="calendar-kpi-label">Pausados</span><strong id="calendarKpiPaused" class="calendar-kpi-value">0</strong><small id="calendarKpiPausedShare">0% do portfólio</small></div></article>
         </div>
 
+        <section class="executive-calendar-side executive-summary-row" aria-label="Próximas entregas e taxa de conclusão">
+          <article class="panel executive-deliveries-card">
+            <div class="executive-card-title"><div><strong>Próximas Entregas</strong><small>Marcos futuros do portfólio</small></div><svg><use href="#i-calendar"/></svg></div>
+            <div id="calendarUpcomingDeliveries" class="calendar-upcoming-list"></div>
+          </article>
+          <article class="panel executive-completion-card">
+            <div class="executive-completion-top"><span class="calendar-kpi-icon completion"><svg><use href="#i-target"/></svg></span><div><small>Taxa de Conclusão do Portfólio</small><strong id="calendarCompletionRate">0%</strong></div></div>
+            <div class="executive-completion-track"><span id="calendarCompletionBar"></span></div>
+            <p id="calendarCompletionText">0 de 0 projetos concluídos</p>
+            <div class="executive-last-update"><span id="calendarLastUpdate">Última atualização: —</span><svg><use href="#i-refresh"/></svg></div>
+          </article>
+        </section>
+
         <div class="executive-calendar-main">
           <article class="panel executive-gantt-card">
             <div class="gantt-shell"><div id="ganttGrid" class="gantt-grid"></div></div>
@@ -9019,19 +9087,6 @@ body:not([data-theme="light"]) .executive-chart-card .executive-card-title { bac
               <span class="calendar-legend-item"><span class="calendar-legend-color delayed"></span>Em atraso</span>
             </div>
           </article>
-
-          <aside class="executive-calendar-side">
-            <article class="panel executive-deliveries-card">
-              <div class="executive-card-title"><div><strong>Próximas Entregas</strong><small>Marcos futuros do portfólio</small></div><svg><use href="#i-calendar"/></svg></div>
-              <div id="calendarUpcomingDeliveries" class="calendar-upcoming-list"></div>
-            </article>
-            <article class="panel executive-completion-card">
-              <div class="executive-completion-top"><span class="calendar-kpi-icon completion"><svg><use href="#i-target"/></svg></span><div><small>Taxa de Conclusão do Portfólio</small><strong id="calendarCompletionRate">0%</strong></div></div>
-              <div class="executive-completion-track"><span id="calendarCompletionBar"></span></div>
-              <p id="calendarCompletionText">0 de 0 projetos concluídos</p>
-              <div class="executive-last-update"><span id="calendarLastUpdate">Última atualização: —</span><svg><use href="#i-refresh"/></svg></div>
-            </article>
-          </aside>
         </div>
 
         <div class="executive-chart-grid">
@@ -10461,6 +10516,27 @@ body:not([data-theme="light"]) .executive-chart-card .executive-card-title { bac
           if (editButton && !editButton.closest(".registration-item-actions")?.hidden) openProjectEdit(editButton.dataset.editId);
         });
       });
+    }
+
+    /** Mostra o aviso, destaca o campo com problema e leva o foco até ele. */
+    function flagProjectField(fieldId, message) {
+      showToast(message);
+      const field = document.getElementById(fieldId);
+      if (!field) return;
+      const inline = document.getElementById(fieldId + "InlineError");
+      if (inline) {
+        inline.textContent = message;
+        field.classList.add("csc-date-invalid");
+        const clear = () => {
+          if (field.value) { inline.textContent = ""; field.classList.remove("csc-date-invalid"); }
+          field.removeEventListener("input", clear);
+          field.removeEventListener("change", clear);
+        };
+        field.addEventListener("input", clear);
+        field.addEventListener("change", clear);
+      }
+      field.scrollIntoView({ block: "center", behavior: "smooth" });
+      field.focus({ preventScroll: true });
     }
 
     function showToast(message) {
@@ -12508,12 +12584,12 @@ body:not([data-theme="light"]) .executive-chart-card .executive-card-title { bac
       const progress = noDate ? 0 : Number(progressInput.value || 0);
       const selectedArea = document.getElementById("projectArea").value;
 
-      if (!name) return showToast("Informe o nome do projeto.");
-      if (!ownerInput) return showToast("Informe o responsável inicial.");
-      if (!noDate && !start) return showToast("Informe uma data de início válida.");
-      if (!noDate && !end) return showToast("Informe uma data prevista de conclusão válida.");
+      if (!name) return flagProjectField("projectName", "Informe o nome do projeto.");
+      if (!ownerInput) return flagProjectField("projectOwner", "Informe o responsável inicial.");
+      if (!noDate && !start) return flagProjectField("projectStart", "Informe a data de início ou marque \"Projeto futuro sem data definida\".");
+      if (!noDate && !end) return flagProjectField("projectEnd", "Informe a data prevista de conclusão ou marque \"Projeto futuro sem data definida\".");
       if (!noDate && new Date(`${end}T00:00:00`) < new Date(`${start}T00:00:00`)) {
-        return showToast("A data final não pode ser anterior à data de início.");
+        return flagProjectField("projectEnd", "A data final não pode ser anterior à data de início.");
       }
       if (projectLink) {
         try {
